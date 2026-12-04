@@ -87,15 +87,29 @@ export function ChecksChip({ state, prUrl }: { state: CheckState; prUrl?: string
   }
 }
 
-function approvedTooltip(approvals: Approval[] = []): string {
+function approvedTooltip(approvals: Approval[] = [], reRequested: string[] = []): string {
   if (approvals.length === 0) return 'Approved'
   const who = approvals.map((a) =>
     a.submittedAt ? `${a.login} (${relativeTime(a.submittedAt)})` : a.login,
   )
-  return `Approved by ${who.join(', ')}`
+  // An approver asked again after new commits: the approval still counts for
+  // merging, but the reviewers button beside this says we are waiting on the
+  // same person, so say why both are true.
+  const again = approvals.filter((a) => reRequested.includes(a.login)).map((a) => a.login)
+  const suffix = again.length > 0 ? ` - re-review requested from ${again.join(', ')}` : ''
+  return `Approved by ${who.join(', ')}${suffix}`
 }
 
-export function ReviewChip({ decision, approvals }: { decision: ReviewDecision; approvals?: Approval[] }) {
+export function ReviewChip({
+  decision,
+  approvals,
+  reRequested,
+}: {
+  decision: ReviewDecision
+  approvals?: Approval[]
+  /** Logins with a review request still open on the PR. */
+  reRequested?: string[]
+}) {
   switch (decision) {
     // Icon-only, and every glyph is a person: a review verdict is a human
     // verdict, where the circled marks beside these belong to CI. The word
@@ -103,7 +117,7 @@ export function ReviewChip({ decision, approvals }: { decision: ReviewDecision; 
     case 'approved':
       // Deliberately not the green circled check: that is CI's mark, and the
       // two chips sit side by side on a card.
-      return <Chip tooltip={approvedTooltip(approvals)} color="blue" icon={<UserCheck />} />
+      return <Chip tooltip={approvedTooltip(approvals, reRequested)} color="blue" icon={<UserCheck />} />
     case 'changes_requested':
       return <Chip tooltip="Changes requested" color="red" icon={<UserPen />} />
     case 'review_required':

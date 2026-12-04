@@ -19,6 +19,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type {
+  Approval,
   CardReviewer,
   PullRequestItem,
   Reviewer,
@@ -27,6 +28,7 @@ import type {
   ReviewersPanel,
 } from '../../shared/types.js'
 import { api } from '../lib/api.js'
+import { relativeTime } from '../lib/format.js'
 import { BUTTON_SOFT, type ChipColor, CHIP_SOFT } from './chips.js'
 import { useToast } from './Toaster.js'
 
@@ -46,9 +48,18 @@ const STATE_COLOR: Record<ReviewerState, ChipColor> = {
   dismissed: 'gray',
 }
 
-/** "alice, bob and 1 more": the named people, plus teams and anyone unnamed. */
-function describeWaiting(waiting: CardReviewer[], pending: number): string {
-  const names = waiting.map((r) => r.login)
+/**
+ * "alice, bob and 1 more": the named people, plus teams and anyone unnamed.
+ * Someone who already approved and was asked again reads as a re-review, so
+ * the card does not seem to both have and lack their approval.
+ */
+function describeWaiting(waiting: CardReviewer[], pending: number, approvals: Approval[] = []): string {
+  const names = waiting.map((r) => {
+    const prior = approvals.find((a) => a.login === r.login)
+    if (!prior) return r.login
+    const when = prior.submittedAt ? ` ${relativeTime(prior.submittedAt)}` : ''
+    return `${r.login} to re-review (approved${when})`
+  })
   const others = pending - names.length
   if (names.length === 0) return `${pending} reviewer${pending === 1 ? '' : 's'}`
   return others > 0 ? `${names.join(', ')} and ${others} more` : names.join(', ')
@@ -345,7 +356,7 @@ export function ReviewersButton({ pr, onChanged }: ReviewersButtonProps) {
         : 'gray'
   const tooltip =
     pending > 0
-      ? `Waiting on ${describeWaiting(waiting, pending)} - see who, or ask someone else`
+      ? `Waiting on ${describeWaiting(waiting, pending, pr.approvals)} - see who, or ask someone else`
       : answered.length > 0
         ? `${answered.map((r) => `${r.login} ${STATE_LABEL[r.state]}`).join(', ')} - see who has looked, or ask someone`
         : 'Nobody has been asked to review - ask someone'
