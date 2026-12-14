@@ -2,12 +2,7 @@ import {
   Bell,
   BellOff,
   Columns3,
-  Monitor,
-  Moon,
   RefreshCw,
-  Rows3,
-  Rows4,
-  Sun,
   TriangleAlert,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -28,10 +23,10 @@ import { FilterBar } from './components/FilterBar.js'
 import { FilterChips } from './components/FilterChips.js'
 import { KeyboardHelp } from './components/KeyboardHelp.js'
 import { MobileShell } from './components/mobile/MobileShell.js'
-import { PhoneLinkButton } from './components/PhoneLinkButton.js'
 import { type DockPosition, TerminalDock } from './components/TerminalDock.js'
 import { Toaster } from './components/Toaster.js'
 import { TokenGate } from './components/TokenGate.js'
+import { SettingsMenu } from './components/SettingsMenu.js'
 import { ViewTabs } from './components/ViewTabs.js'
 import { COLUMNS } from './components/columns/index.js'
 import type { ColumnContext } from './components/registry.js'
@@ -114,7 +109,12 @@ function initialQuery(): string {
 }
 
 export function App() {
-  const { appearance, preference: themePreference, cycle: cycleTheme } = useAppearance()
+  const {
+    appearance,
+    preference: themePreference,
+    cycle: cycleTheme,
+    set: setTheme,
+  } = useAppearance()
   const [density, toggleDensity] = useDensity()
   const health = useHealth()
   const dashboard = useDashboard(health?.pollIntervalMs ?? 60_000)
@@ -385,7 +385,12 @@ export function App() {
     )
   }
 
-  const toolWarnings = (health?.tools ?? []).filter((tool) => tool.status !== 'ok')
+  // A required tool that fails is worth a banner; an optional one (an agent
+  // CLI you never installed) only matters when you reach for it, so it goes
+  // in the settings menu instead of sitting over the board for good.
+  const failedTools = (health?.tools ?? []).filter((tool) => tool.status !== 'ok')
+  const toolWarnings = failedTools.filter((tool) => tool.required)
+  const toolNotes = failedTools.filter((tool) => !tool.required)
 
   // Built once and placed by whichever layout is showing, so the phone and
   // the desktop cannot drift apart in what a view tab or a callout does.
@@ -500,8 +505,6 @@ export function App() {
               />
             </div>
 
-            <PhoneLinkButton />
-
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -569,51 +572,14 @@ export function App() {
               </Tooltip>
             ) : null}
 
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-muted-foreground"
-                  onClick={toggleDensity}
-                >
-                  {/* Like the theme toggle, the icon shows where the click
-                      takes you, not where you are. */}
-                  {density === 'compact' ? <Rows3 /> : <Rows4 />}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                {density === 'compact' ? 'Switch to comfortable' : 'Switch to compact'}
-              </TooltipContent>
-            </Tooltip>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-muted-foreground"
-                  onClick={cycleTheme}
-                >
-                  {/* Three states, so unlike density this shows where you
-                      are: a destination icon cannot say "following the OS". */}
-                  {themePreference === 'system' ? (
-                    <Monitor />
-                  ) : themePreference === 'dark' ? (
-                    <Moon />
-                  ) : (
-                    <Sun />
-                  )}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                {themePreference === 'system'
-                  ? `Theme follows the OS (${appearance} now) - click for light`
-                  : themePreference === 'light'
-                    ? 'Theme: light - click for dark'
-                    : 'Theme: dark - click to follow the OS'}
-              </TooltipContent>
-            </Tooltip>
+            <SettingsMenu
+              themePreference={themePreference}
+              appearance={appearance}
+              onTheme={setTheme}
+              density={density}
+              onToggleDensity={toggleDensity}
+              toolNotes={toolNotes}
+            />
           </div>
 
           <div className="flex shrink-0 items-center gap-3 border-b px-4 py-2">

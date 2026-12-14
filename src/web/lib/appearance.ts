@@ -39,6 +39,7 @@ export function useAppearance(): {
   appearance: Appearance
   preference: AppearancePreference
   cycle: () => void
+  set: (preference: AppearancePreference) => void
 } {
   const [preference, setPreference] = useState<AppearancePreference>(loadPreference)
   const [os, setOs] = useState<Appearance>(osAppearance)
@@ -61,11 +62,21 @@ export function useAppearance(): {
     document.documentElement.style.colorScheme = appearance
   }, [appearance])
 
+  const set = useCallback((next: AppearancePreference) => {
+    try {
+      // Only an explicit choice is stored; `system` is the absence of one.
+      if (next === 'system') localStorage.removeItem(KEY)
+      else localStorage.setItem(KEY, next)
+    } catch {
+      // storage disabled
+    }
+    setPreference(next)
+  }, [])
+
   const cycle = useCallback(() => {
     setPreference((current) => {
       const next = NEXT[current]
       try {
-        // Only an explicit choice is stored; `system` is the absence of one.
         if (next === 'system') localStorage.removeItem(KEY)
         else localStorage.setItem(KEY, next)
       } catch {
@@ -75,5 +86,5 @@ export function useAppearance(): {
     })
   }, [])
 
-  return { appearance, preference, cycle }
+  return { appearance, preference, cycle, set }
 }

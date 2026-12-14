@@ -107,8 +107,8 @@ test('a review request you could merge offers approve and merge', async ({ board
   const bump = board.locator('[data-item-id]', { hasText: 'Bump cloudflared' })
   const approve = (await bump.getByRole('button', { name: /^Approve/ }).first().boundingBox())!
   const merge = (await bump.getByRole('button', { name: /^Merge/ }).first().boundingBox())!
-  // Merge keeps the right edge; approve sits just before it.
-  expect(merge.x).toBeGreaterThan(approve.x)
+  // Approve holds the right edge; merge sits just before it.
+  expect(approve.x).toBeGreaterThan(merge.x)
   // One that still needs your review offers approve alone.
   const needsReview = board.locator('[data-item-id]', { hasText: 'Idempotency keys' })
   await expect(needsReview.getByRole('button', { name: /^Approve/ }).first()).toBeVisible()

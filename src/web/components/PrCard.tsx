@@ -155,13 +155,14 @@ export function PrCard({ pr, ctx, action }: PrCardProps) {
             <div className="ml-auto flex items-center gap-2">
               {/* A review request you could also just merge - no required
                   review standing in the way, push access, no conflicts, the
-                  usual dependabot bump - offers both. Merge keeps the right
-                  edge, the same place it holds in the merge columns. */}
-              {action === 'approve' ? (
-                <ApproveButton pr={pr} onDone={() => ctx.onActioned(pr.id)} />
-              ) : null}
+                  usual dependabot bump - offers both. Merge sits left of
+                  Approve there, so the button at the right edge of a review
+                  card is always the one that does not land code. */}
               {action === 'merge' || pr.canMerge ? (
                 <MergeButton pr={pr} defaultMethod={ctx.defaultMergeMethod} onDone={() => ctx.onActioned(pr.id)} />
+              ) : null}
+              {action === 'approve' ? (
+                <ApproveButton pr={pr} onDone={() => ctx.onActioned(pr.id)} />
               ) : null}
             </div>
           ) : null}

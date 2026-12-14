@@ -1,7 +1,6 @@
-import { Smartphone, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -9,7 +8,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { readToken } from '../lib/token.js'
 
 /** Addresses that mean "this computer", which a phone would read as itself. */
@@ -20,8 +18,13 @@ const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
  * sign in by pointing its camera at the screen instead of someone typing a
  * 64-character secret on glass.
  */
-export function PhoneLinkButton() {
-  const [open, setOpen] = useState(false)
+export function PhoneLinkDialog({
+  open,
+  onOpenChange: setOpen,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const [qr, setQr] = useState<string | null>(null)
   const token = readToken() ?? ''
   const url = `${window.location.origin}/?t=${encodeURIComponent(token)}`
@@ -41,22 +44,6 @@ export function PhoneLinkButton() {
   }, [open, url, loopback])
 
   return (
-    <>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted-foreground"
-            aria-label="Open on your phone"
-            onClick={() => setOpen(true)}
-          >
-            <Smartphone />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Open on your phone</TooltipContent>
-      </Tooltip>
-
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
@@ -88,6 +75,5 @@ export function PhoneLinkButton() {
           <p className="text-center text-xs break-all text-muted-foreground">{window.location.origin}</p>
         </DialogContent>
       </Dialog>
-    </>
   )
 }

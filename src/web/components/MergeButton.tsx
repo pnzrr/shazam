@@ -138,7 +138,9 @@ export function MergeButton({ pr, defaultMethod, onDone }: MergeButtonProps) {
             </span>
           ) : null
         }
-        color={warn ? 'amber' : 'green'}
+        // Always yellow, so it never reads as the same green go-button as
+        // Approve beside it; the "!" suffix is what marks unfinished CI.
+        color="amber"
         primaryTooltip={
           warn
             ? `${checksRed ? 'Checks are failing' : 'Checks are still running'}, but no branch rule requires them - ${METHOD_LABEL[usableMethod].toLowerCase()} #${pr.number} anyway`
@@ -148,6 +150,15 @@ export function MergeButton({ pr, defaultMethod, onDone }: MergeButtonProps) {
         blockedReason={blockedReason(pr)}
         cardAction="merge"
         onPrimary={() => void merge(usableMethod)}
+        confirm={{
+          title: `${METHOD_LABEL[usableMethod]} #${pr.number}?`,
+          detail: warn
+            ? checksRed
+              ? 'Checks are failing, but no branch rule requires them.'
+              : 'Checks are still running.'
+            : pr.title,
+          label: 'Merge',
+        }}
         menu={[
           {
             label: 'Merge with comment…',

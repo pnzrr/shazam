@@ -118,7 +118,9 @@ export const dashboard: DashboardData = {
 export const health: HealthReport = {
   ok: true,
   viewer: 'octocat',
-  tools: [],
+  // An optional tool that is missing, which belongs in the settings menu and
+  // never in a banner over the board.
+  tools: [{ name: 'codex', required: false, status: 'missing', version: null, detail: 'not found on PATH' }],
   agents: [
     { id: 'claude', label: 'Claude Code', available: true },
     { id: 'codex', label: 'Codex', available: true },
